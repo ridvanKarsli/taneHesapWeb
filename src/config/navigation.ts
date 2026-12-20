@@ -4,6 +4,7 @@ import {
   ChefHat,
   LayoutDashboard,
   MoonStar,
+  Store,
   Users,
   Wallet,
   type LucideIcon,
@@ -84,7 +85,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Gün Sonu",
         roles: ADMIN,
         description:
-          "Günün Kasa, Yemeksepeti ve Trendyol Go Excel'lerini yükleyin, ardından kasadaki gerçek nakdi ve POS'taki gerçek kart gelirini girin. Kasaya ve banka hesabına gerçek tutar yazılır, fark raporlanır.",
+          "Günün satışları: dükkân içi kasadan (adisyonlar) ya da Kasa Excel'iyle, Yemeksepeti ve Trendyol Go dosyalarıyla gelir. Ardından kasadaki gerçek nakdi ve POS'taki gerçek kart gelirini girin; kasaya ve banka hesabına gerçek tutar yazılır, fark raporlanır.",
       },
       {
         path: "/gun-sonu/paket-servis",
@@ -133,6 +134,29 @@ export const NAV_GROUPS: NavGroup[] = [
     pages: [
       { path: "/raporlar/donem", label: "Dönem", roles: ADMIN, description: "Seçili aralıkta gelir-gider, nakit/kart ve kanal kırılımı." },
       { path: "/raporlar/aylik", label: "Aylık", roles: ADMIN, description: "Ay bitince: tabak başı genel maliyet (tüm giderler ÷ tabak) ve malzeme verimliliği (alınan malzeme başına gelir)." },
+    ],
+  },
+  {
+    path: "/kasa-yonetimi",
+    label: "Kasa",
+    icon: Store,
+    tone: "teal",
+    description: "Masalar, kasa hesabı ve adisyonlar",
+    pages: [
+      {
+        path: "/kasa-yonetimi/ayarlar",
+        label: "Kasa Ayarları",
+        shortLabel: "Ayarlar",
+        roles: ADMIN,
+        description:
+          "Kasa modülünü açın, kasa hesabının kullanıcı adı ve şifresini belirleyin, salon/bölüm ve masaları tanımlayın. Kasa hesabıyla giriş yapan cihaz doğrudan tam ekran kasaya açılır.",
+      },
+      {
+        path: "/kasa-yonetimi/adisyonlar",
+        label: "Adisyonlar",
+        roles: ADMIN,
+        description: "Kapanmış adisyonlar: ödemeler, indirimler, ikram ve iptaller (ne zaman, neden). Satıra dokununca kalemler açılır.",
+      },
     ],
   },
   {

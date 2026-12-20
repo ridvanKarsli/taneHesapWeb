@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireAuth } from "../auth/RequireAuth";
 import { useAuth } from "../auth/useAuth";
 import { canSeePage, NAV_GROUPS, type NavGroup } from "../config/navigation";
-import type { AuthenticatedUser } from "../types/auth";
+import { UserRole, type AuthenticatedUser } from "../types/auth";
 import { AppLayout } from "../layout/AppLayout";
 import { MORE_PATH } from "../layout/navigationShell";
 import { lazyPage } from "./lazyPage";
@@ -33,6 +33,10 @@ const RecurringExpensesPage = lazyPage(() => import("../pages/modules/RecurringE
 const StockMovementsPage = lazyPage(() => import("../pages/modules/StockMovementsPage"), "StockMovementsPage");
 const SuppliersPage = lazyPage(() => import("../pages/modules/SuppliersPage"), "SuppliersPage");
 const TreasuryPage = lazyPage(() => import("../pages/modules/TreasuryPage"), "TreasuryPage");
+const PosSettingsPage = lazyPage(() => import("../pages/modules/PosSettingsPage"), "PosSettingsPage");
+const PosTicketsPage = lazyPage(() => import("../pages/modules/PosTicketsPage"), "PosTicketsPage");
+// Tam ekran kasa: kendi kabuğu var (AppLayout dışında), yalnızca kasaya girilince yüklenir.
+const PosApp = lazyPage(() => import("../pages/pos/PosApp"), "PosApp");
 
 /** `navigation.ts`'teki sayfa yolu → bileşen eşlemesi. Yeni sayfa = navigation'a bir satır + buraya bir satır. */
 const PAGE_COMPONENTS: Record<string, ComponentType> = {
@@ -54,7 +58,19 @@ const PAGE_COMPONENTS: Record<string, ComponentType> = {
   "/raporlar/donem": PeriodReportPage,
   "/raporlar/aylik": MonthlyReportPage,
   "/calisanlar": EmployeesPage,
+  "/kasa-yonetimi/ayarlar": PosSettingsPage,
+  "/kasa-yonetimi/adisyonlar": PosTicketsPage,
 };
+
+const canUsePos = (user: AuthenticatedUser) => user.role === UserRole.Admin || user.role === UserRole.Cashier;
+
+function posElement() {
+  return (
+    <Suspense fallback={<div className="page-loading">Kasa açılıyor…</div>}>
+      <PosApp />
+    </Suspense>
+  );
+}
 
 /**
  * Grup rotası: `GroupLayout` kabuğu altında her sayfa kendi rol korumasıyla. Grubun kökü ilk izinli sayfaya
@@ -108,9 +124,23 @@ export function AppRoutes() {
     return <div className="page-loading">Yükleniyor…</div>;
   }
 
+  // Kasa hesabı yalnızca tam ekran kasayı görür; başka her adres kasaya döner.
+  if (user?.role === UserRole.Cashier) {
+    return (
+      <Routes>
+        <Route path="/giris" element={<LoginPage />} />
+        <Route path="/kasa/*" element={posElement()} />
+        <Route path="*" element={<Navigate to="/kasa" replace />} />
+      </Routes>
+    );
+  }
+
   return (
     <Routes>
       <Route path="/giris" element={<LoginPage />} />
+      <Route element={<RequireAuth allow={canUsePos} />}>
+        <Route path="/kasa/*" element={posElement()} />
+      </Route>
 
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>

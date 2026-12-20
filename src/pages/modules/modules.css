@@ -544,3 +544,138 @@
 .excel-unmatched-cell .ui-badge {
   margin-left: 0.35rem;
 }
+
+/* ---------- Kasa ayarları ve adisyon geçmişi (bkz. PosSettingsPage, PosTicketsPage) ---------- */
+.pos-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 0 1rem;
+}
+
+.pos-settings-account {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+
+.pos-settings-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pos-settings-area {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.pos-settings-area.inactive {
+  opacity: 0.6;
+}
+
+.pos-settings-area header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.pos-settings-area header > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.pos-settings-area header strong {
+  font-size: 1.05rem;
+}
+
+.pos-settings-area-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.pos-settings-tables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.pos-settings-table {
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pos-settings-table:hover {
+  border-color: var(--color-primary);
+}
+
+.pos-settings-table.inactive {
+  color: var(--color-text-subtle);
+  border-style: dashed;
+}
+
+.pos-settings-danger {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.pos-history-detail ul {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.pos-history-detail li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.2rem 0;
+  font-weight: 700;
+}
+
+.pos-history-detail li.muted {
+  color: var(--color-text-muted);
+}
+
+.pos-history-detail li strong {
+  color: var(--color-danger);
+}
+
+.pos-history-detail p {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.sales-pos-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sales-pos-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-weight: 800;
+}
+
+.sales-pos-figures > span:not(.money) {
+  color: var(--color-text-muted);
+  font-weight: 700;
+}

@@ -19,7 +19,7 @@ interface IncomeVerificationPanelProps {
 }
 
 /**
- * Gün sonunun ikinci adımı: Kasa Excel'inden beklenen dükkân içi nakit/kart geliri ile kasadan sayılan nakit ve
+ * Gün sonunun ikinci adımı: dükkân içi satışlardan (kasa adisyonları ya da Kasa Excel'i) beklenen nakit/kart geliri ile kasadan sayılan nakit ve
  * POS'taki kart toplamı karşılaştırılır. Kaydedince nakit kasasına ve banka hesabına gerçek tutarlar yazılır,
  * raporlardaki gelir de bu olur. Paket servis (Yemeksepeti, Trendyol Go) kapsam dışıdır.
  */
@@ -48,7 +48,7 @@ export function IncomeVerificationPanel({ date, reloadKey, onChanged }: IncomeVe
             />
           ) : (
             <p className="ui-muted">
-              {formatDate(date)} için önce Kasa Excel'ini yükleyin — beklenen nakit ve kart geliri oradan hesaplanır, sonra kasadaki gerçek
+              {formatDate(date)} için dükkân içi satış yok — kasadan adisyon kapandıkça (ya da Kasa Excel'i yüklenince) beklenen nakit ve kart geliri hesaplanır, sonra kasadaki gerçek
               tutarı buraya girersiniz.
             </p>
           )
@@ -116,7 +116,7 @@ function VerificationForm({ day, onSaved }: { day: IncomeVerificationDayDto; onS
       <div className="verify-grid" role="table" aria-label="Beklenen ve gerçek gelir">
         <div className="verify-head" role="row">
           <span role="columnheader" />
-          <span role="columnheader">Beklenen (Kasa Excel'i)</span>
+          <span role="columnheader">Beklenen (satışlardan)</span>
           <span role="columnheader">Gerçek</span>
           <span role="columnheader">Fark</span>
         </div>

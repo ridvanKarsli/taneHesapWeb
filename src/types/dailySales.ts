@@ -16,6 +16,8 @@ export interface DailySalesEntryDto {
   platformName: string | null;
   discountAmount: number | null;
   externalOrderNumber: string | null;
+  /** Satır kasadan (kapanan adisyondan) geldiyse adisyon; Gün Sonu'ndan silinmez. */
+  posTicketId: string | null;
 }
 
 /** Backend `DailySalesUploadDto`: bir günün bir kaynaktan yüklenmiş satış özeti ("Geçmiş yüklemeler"). */

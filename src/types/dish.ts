@@ -23,11 +23,14 @@ export interface DishDto {
   description: string | null;
   isActive: boolean;
   sizes: DishSizeDto[];
+  /** Kasadaki ürün grubu (boşsa "Diğer"). */
+  category: string | null;
 }
 
 export interface CreateDishRequest {
   name: string;
   description: string | null;
+  category: string | null;
 }
 
 export interface UpdateDishRequest extends CreateDishRequest {

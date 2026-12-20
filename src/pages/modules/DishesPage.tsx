@@ -43,14 +43,16 @@ export function DishesPage() {
             icon={Plus}
             fields={[
               { name: "name", label: "Ürün adı", required: true, placeholder: "örn. Kavurmalı pilav" },
+              { name: "category", label: "Kategori (kasada ürün grubu)", placeholder: categoryHint(dishes.data) },
               { name: "description", label: "Açıklama" },
             ]}
-            initialValues={{ name: "", description: "" }}
+            initialValues={{ name: "", category: "", description: "" }}
             submitLabel="Ürün ekle"
             onSubmit={async (values) => {
               const created = await dishApi.create({
                 name: formValue.text(values, "name"),
                 description: formValue.optionalText(values, "description"),
+                category: formValue.optionalText(values, "category"),
               });
               dishes.setData((current) => [...(current ?? []), created]);
             }}
@@ -80,7 +82,13 @@ export function DishesPage() {
                 </div>
               }
             >
-              {dish.description && <p className="ui-muted">{dish.description}</p>}
+              {(dish.category || dish.description) && (
+                <p className="ui-muted">
+                  {dish.category && <strong>{dish.category}</strong>}
+                  {dish.category && dish.description && " · "}
+                  {dish.description}
+                </p>
+              )}
               {dish.sizes.length === 0 ? (
                 <p className="ui-muted">Bu ürünün henüz boyu yok. Satış yapılabilmesi için en az bir boy ve reçete ekleyin.</p>
               ) : (
@@ -163,16 +171,23 @@ export function DishesPage() {
           <EntityForm
             fields={[
               { name: "name", label: "Ürün adı", required: true },
+              { name: "category", label: "Kategori (kasada ürün grubu)", placeholder: categoryHint(dishes.data) },
               { name: "description", label: "Açıklama" },
-              { name: "isActive", label: "Aktif (pasif ürünler satış girişinde görünmez)", type: "checkbox" },
+              { name: "isActive", label: "Aktif (pasif ürünler satışta ve kasada görünmez)", type: "checkbox" },
             ]}
-            initialValues={{ name: editingDish.name, description: editingDish.description ?? "", isActive: editingDish.isActive }}
+            initialValues={{
+              name: editingDish.name,
+              category: editingDish.category ?? "",
+              description: editingDish.description ?? "",
+              isActive: editingDish.isActive,
+            }}
             submitLabel="Kaydet"
             onCancel={() => setEditingDish(null)}
             onSubmit={async (values) => {
               const updated = await dishApi.update(editingDish.id, {
                 name: formValue.text(values, "name"),
                 description: formValue.optionalText(values, "description"),
+                category: formValue.optionalText(values, "category"),
                 isActive: formValue.bool(values, "isActive"),
               });
               dishes.setData((current) => current?.map((d) => (d.id === updated.id ? updated : d)) ?? current);
@@ -206,4 +221,10 @@ export function DishesPage() {
       )}
     </div>
   );
+}
+
+/** Kategori alanı için ipucu: mevcut kategorilerden birkaçı (aynı adı yazınca aynı grupta toplanır). */
+function categoryHint(dishes: DishDto[] | null): string {
+  const names = [...new Set((dishes ?? []).map((d) => d.category).filter((c): c is string => Boolean(c)))];
+  return names.length > 0 ? `örn. ${names.slice(0, 3).join(", ")}` : "örn. Pilavlar, İçecekler, Tatlılar";
 }

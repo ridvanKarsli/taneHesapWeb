@@ -1,4 +1,4 @@
-import { CircleCheck, FileSpreadsheet, History, OctagonAlert, Percent, Upload, X } from "lucide-react";
+import { CircleCheck, FileSpreadsheet, History, Monitor, OctagonAlert, Percent, ReceiptText, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import { extractErrorMessage } from "../../api/apiError";
@@ -11,6 +11,7 @@ import { toImportRows, type CellValue, type ParsedRow } from "../../lib/salesExc
 import { SALES_SOURCES, parseSourceSheet, platformOf, type SalesSource, type SalesSourceContext } from "../../lib/salesSources";
 import { DailySalesImportMode, type DailySalesEntryDto, type ImportRowRequest } from "../../types/dailySales";
 import type { PlatformDto } from "../../types/platform";
+import type { PosDaySummaryDto } from "../../types/pos";
 import { PAYMENT_METHOD_LABELS, SalesChannel } from "../../types/enums";
 import { PlatformCommissionDialog } from "./PlatformCommissionDialog";
 import { SalesUploadHistory } from "./SalesUploadHistory";
@@ -27,6 +28,8 @@ interface SalesExcelImportProps {
   onImport: (fileName: string, rows: ImportRowRequest[], mode: DailySalesImportMode) => Promise<void>;
   /** Komisyon oranı değişince platform listesi yeniden okunur. */
   onPlatformsChanged: () => Promise<void>;
+  /** Kasa modülü açıksa dükkân içi satış dosyası yüklenmez; Kasa kartı günün adisyon özetini gösterir. */
+  pos?: { summary: PosDaySummaryDto | null } | null;
 }
 
 /** Okunmuş dosya; ayrıştırma ürün listesi değiştikçe yeniden yapılır (Ürünler'e ekleyip dönünce satırlar eşleşir). */
@@ -66,7 +69,7 @@ function summarizeByProduct(rows: ParsedRow[], label: (row: ParsedRow) => string
  * tutar. Dosyadaki her ürün Ürünler listesinde olmak zorundadır — olmayan varsa dosya reddedilir, kullanıcı ürünleri
  * ekleyip dosyayı yeniden yükler. Hepsi eşleşince "Onayla ve kaydet" ile satışlar işlenir (stok düşer, kasaya yazılır).
  */
-export function SalesExcelImport({ date, onDateChange, ctx, entries, reloadKey, onImport, onPlatformsChanged }: SalesExcelImportProps) {
+export function SalesExcelImport({ date, onDateChange, ctx, entries, reloadKey, onImport, onPlatformsChanged, pos = null }: SalesExcelImportProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState<SalesSource | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -144,6 +147,9 @@ export function SalesExcelImport({ date, onDateChange, ctx, entries, reloadKey, 
     <div>
       <div className="sales-sources">
         {SALES_SOURCES.map((source) => {
+          if (pos && source.channel === SalesChannel.InStore) {
+            return <PosDayCard key={source.id} date={date} summary={pos.summary} />;
+          }
           const platform = source.channel === SalesChannel.Platform ? platformOf(source, ctx.platforms) : null;
           const missingPlatform = source.channel === SalesChannel.Platform && !platform;
           const commissionUnset = platform !== null && platform.commissionPercentage === 0;
@@ -338,5 +344,43 @@ export function SalesExcelImport({ date, onDateChange, ctx, entries, reloadKey, 
         </div>
       )}
     </div>
+  );
+}
+
+/** Kasa modülü açıkken Kasa kartının yerini alır: günün adisyonlarından gelen dükkân içi satış özeti. */
+function PosDayCard({ date, summary }: { date: string; summary: PosDaySummaryDto | null }) {
+  const hasSales = (summary?.closedTicketCount ?? 0) > 0;
+  return (
+    <article className={`sales-source sales-pos-card${hasSales ? " done" : ""}`}>
+      <div className="sales-source-head">
+        <strong>Kasa (adisyonlar)</strong>
+        {hasSales ? (
+          <span className="sales-source-status">
+            <CircleCheck size={15} aria-hidden="true" /> {formatDate(date)} · {summary!.closedTicketCount} adisyon
+          </span>
+        ) : (
+          <span className="sales-source-status muted">{formatDate(date)} için kapanan adisyon yok</span>
+        )}
+      </div>
+      {summary && (
+        <p className="sales-pos-figures">
+          <span>Nakit</span> <Money value={summary.cash} /> <span>Kart</span> <Money value={summary.card} />
+          {summary.openTicketCount > 0 && (
+            <>
+              <span>Açık</span> {summary.openTicketCount} adisyon
+            </>
+          )}
+        </p>
+      )}
+      <p className="ui-muted">Dükkân içi satışlar kasadan anlık gelir; dosya yüklenmez. {summary?.isPeriodOpen ? "Kasada gün açık." : ""}</p>
+      <div className="sales-source-actions">
+        <Link to="/kasa" className="ui-button small">
+          <Monitor size={15} aria-hidden="true" /> Kasayı aç
+        </Link>
+        <Link to="/kasa-yonetimi/adisyonlar" className="ui-button ghost small">
+          <ReceiptText size={15} aria-hidden="true" /> Adisyonlar
+        </Link>
+      </div>
+    </article>
   );
 }

@@ -8,6 +8,8 @@ export const UserRole = {
   SuperAdmin: 0,
   Admin: 1,
   Employee: 2,
+  /** İşletmenin kasa hesabı: yalnızca tam ekran kasaya (/kasa) girer. */
+  Cashier: 3,
 } as const;
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
@@ -16,6 +18,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.SuperAdmin]: "Süper Yönetici",
   [UserRole.Admin]: "İşletme Sahibi",
   [UserRole.Employee]: "Çalışan",
+  [UserRole.Cashier]: "Kasa",
 };
 
 /** Backend `LoginRequest` (TaneHesap.Application.Auth.AuthDtos) ile birebir eşleşir. */

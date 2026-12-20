@@ -1,8 +1,10 @@
 import { Carrot, Coins, FileSpreadsheet, ListChecks, ReceiptText, Soup, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { dailySalesApi, dishApi, platformApi } from "../../api/moduleApis";
+import { posApi, posSettingsApi } from "../../api/posApi";
 import { AsyncState } from "../../components/ui/AsyncState";
 import { ConfirmDialog, DeleteButton } from "../../components/ui/ConfirmDialog";
+import { StatusBadge } from "../../components/ui/StatusBadge";
 import { DataTable } from "../../components/ui/DataTable";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Section } from "../../components/ui/Section";
@@ -35,6 +37,14 @@ export function DailySalesPage() {
   const entries = useAsyncData(() => dailySalesApi.getByDate(date), date);
   const summary = useAsyncData(() => dailySalesApi.getExpectedSummary(date), date);
   const catalog = dishes.data && platforms.data && entries.data ? { dishes: dishes.data, platforms: platforms.data, entries: entries.data } : null;
+  // Kasa modülü açıksa dükkân içi satışlar adisyonlardan gelir: Kasa dosyası kartı yerine günün kasa özeti görünür.
+  const posSettings = useAsyncData(posSettingsApi.get);
+  const posEnabled = posSettings.data?.isEnabled ?? false;
+  const posSummary = useAsyncData(
+    () => (posEnabled ? posApi.getDaySummary(date) : Promise.resolve(null)),
+    `${date}|${posEnabled}|${version}`,
+  );
+  const fileRowCount = (entries.data ?? []).filter((e) => e.posTicketId === null).length;
 
   async function importRows(fileName: string, rows: ImportRowRequest[], mode: DailySalesImportMode) {
     const result = await dailySalesApi.import({ fileName, rows, mode });
@@ -46,7 +56,11 @@ export function DailySalesPage() {
   return (
     <div>
       <PageHeader
-        description="Önce günün Kasa, Yemeksepeti ve Trendyol Go Excel'lerini yükleyin; sonra kasadaki gerçek nakdi ve POS'taki gerçek kart toplamını girip doğrulayın. Aynı dosya ikinci kez yüklenirse gün iki kez sayılmaz."
+        description={
+          posEnabled
+            ? "Dükkân içi satışlar kasadan (adisyonlardan) anlık gelir. Günün Yemeksepeti ve Trendyol Go dosyalarını yükleyin; sonra kasadaki gerçek nakdi ve POS'taki gerçek kart toplamını girip doğrulayın."
+            : "Önce günün Kasa, Yemeksepeti ve Trendyol Go Excel'lerini yükleyin; sonra kasadaki gerçek nakdi ve POS'taki gerçek kart toplamını girip doğrulayın. Aynı dosya ikinci kez yüklenirse gün iki kez sayılmaz."
+        }
         actions={<DateFilter id="sales-date" label="Tarih" value={date} onChange={setDate} />}
       />
 
@@ -67,7 +81,18 @@ export function DailySalesPage() {
 
       <Section title="1. Excel ile yükle" icon={FileSpreadsheet}>
         <AsyncState data={catalog} error={dishes.error ?? platforms.error ?? entries.error} isLoading={!catalog && !dishes.error && !platforms.error && !entries.error}>
-          {(c) => <SalesExcelImport date={date} onDateChange={setDate} ctx={c} entries={c.entries} reloadKey={String(version)} onImport={importRows} onPlatformsChanged={platforms.reload} />}
+          {(c) => (
+            <SalesExcelImport
+              date={date}
+              onDateChange={setDate}
+              ctx={c}
+              entries={c.entries}
+              reloadKey={String(version)}
+              onImport={importRows}
+              onPlatformsChanged={platforms.reload}
+              pos={posEnabled ? { summary: posSummary.data } : null}
+            />
+          )}
         </AsyncState>
       </Section>
 
@@ -75,10 +100,10 @@ export function DailySalesPage() {
 
       {pendingDelete && (
         <ConfirmDialog
-          title={pendingDelete === "day" ? "Günün tüm satışları silinsin mi?" : "Satış satırı silinsin mi?"}
+          title={pendingDelete === "day" ? "Günün yüklenen satışları silinsin mi?" : "Satış satırı silinsin mi?"}
           message={
             pendingDelete === "day"
-              ? `${formatDate(date)} tarihine ait ${entries.data?.length ?? 0} satış satırı silinecek (örn. aynı dosya iki kez yüklendiyse). Platform komisyonu giderleri yeniden hesaplanır.`
+              ? `${formatDate(date)} tarihine dosyayla yüklenen ${fileRowCount} satış satırı silinecek (örn. aynı dosya iki kez yüklendiyse). Kasadan (adisyonlardan) gelen satırlar kalır. Platform komisyonu giderleri yeniden hesaplanır.`
               : `"${pendingDelete.dishName} — ${pendingDelete.sizeName}" × ${pendingDelete.quantity} (${formatMoney(pendingDelete.totalAmount)}) satırı silinecek. Platform komisyonu yeniden hesaplanır.`
           }
           onClose={() => setPendingDelete(null)}
@@ -100,10 +125,10 @@ export function DailySalesPage() {
           title="Girilen satışlar"
           icon={ListChecks}
           actions={
-            (entries.data?.length ?? 0) > 0 && (
+            fileRowCount > 0 && (
               <button type="button" className="ui-button secondary small" onClick={() => setPendingDelete("day")}>
                 <Trash2 size={14} aria-hidden="true" />
-                Günün satışlarını sil
+                Yüklenen satışları sil
               </button>
             )
           }
@@ -118,9 +143,17 @@ export function DailySalesPage() {
                   { header: "Adet", align: "right", render: (row) => String(row.quantity) },
                   { header: "Tutar", align: "right", render: (row) => <Money value={row.totalAmount} /> },
                   { header: "Ödeme", render: (row) => PAYMENT_METHOD_LABELS[row.paymentMethod] },
-                  { header: "Kanal", render: (row) => row.platformName ?? SALES_CHANNEL_LABELS[row.channel] },
+                  {
+                    header: "Kanal",
+                    render: (row) =>
+                      row.posTicketId ? (
+                        <StatusBadge tone="neutral">Kasa · {row.externalOrderNumber}</StatusBadge>
+                      ) : (
+                        (row.platformName ?? SALES_CHANNEL_LABELS[row.channel])
+                      ),
+                  },
                 ]}
-                rowActions={(row) => <DeleteButton onClick={() => setPendingDelete(row)} />}
+                rowActions={(row) => (row.posTicketId ? null : <DeleteButton onClick={() => setPendingDelete(row)} />)}
               />
             )}
           </AsyncState>
