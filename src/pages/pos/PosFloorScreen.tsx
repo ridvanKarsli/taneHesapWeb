@@ -157,6 +157,8 @@ export function PosFloorScreen({ onPeriodLost }: { onPeriodLost: () => Promise<v
 
       {floor.error && <ErrorMessage message={`Bağlantı sorunu: ${floor.error}`} />}
 
+      {areas.length === 0 && <NoTablesNotice isAdmin={user?.role === UserRole.Admin} />}
+
       {showQuick ? (
         <div className="pos-table-grid">
           <button type="button" className="pos-table new" onClick={() => navigate("hizli")}>
@@ -275,6 +277,27 @@ function EmptyArea({ isAdmin }: { isAdmin: boolean }) {
         </Link>
       ) : (
         <p className="ui-muted">Masalar işletme sahibinin Kasa ayarlarından eklenir. Bu arada Hızlı satış kullanılabilir.</p>
+      )}
+    </div>
+  );
+}
+
+/** Hiç bölüm/masa tanımlanmamışsa: masaların nereden ekleneceğini söyler (hızlı satış bu arada kullanılabilir). */
+function NoTablesNotice({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <div className="pos-notice" role="note">
+      <div>
+        <strong>Henüz masa tanımlanmadı.</strong>
+        <p>
+          {isAdmin
+            ? "Masaları Kasa Ayarları'ndan ekleyin: önce bir bölüm (örn. Salon), sonra “Toplu masa” ile Masa 1–20. Bu arada hızlı satış yapabilirsiniz."
+            : "Masalar işletme sahibinin panelinden eklenir: Kasa → Kasa Ayarları → Salon ve masalar. Bu arada hızlı satış yapabilirsiniz."}
+        </p>
+      </div>
+      {isAdmin && (
+        <Link to="/kasa-yonetimi/ayarlar" className="ui-button small">
+          Masaları ekle
+        </Link>
       )}
     </div>
   );
