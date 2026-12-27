@@ -28,6 +28,8 @@ export interface NavPage {
    * gereken sistem ayarları için (örn. paket servis platformları ve komisyonları). Backend de aynı kuralı uygular.
    */
   actingSuperAdminOnly?: boolean;
+  /** Sayfanın kendi alt rotaları var (örn. Masalar → adisyon). */
+  hasSubRoutes?: boolean;
 }
 
 /**
@@ -143,6 +145,13 @@ export const NAV_GROUPS: NavGroup[] = [
     tone: "teal",
     description: "Masalar, kasa hesabı ve adisyonlar",
     pages: [
+      {
+        path: "/kasa-yonetimi/masalar",
+        label: "Masalar",
+        roles: [UserRole.Admin, UserRole.Employee],
+        hasSubRoutes: true,
+        description: "Masaların anlık durumu. Masaya dokunup ürün ekleyin; ödeme, iptal ve ikram kasadan yapılır.",
+      },
       {
         path: "/kasa-yonetimi/ayarlar",
         label: "Kasa Ayarları",

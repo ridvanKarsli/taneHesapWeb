@@ -24,7 +24,7 @@ export function GroupLayout({ group }: GroupLayoutProps) {
     return <Navigate to="/" replace />; // Rolün bu grupta hiç sayfası yok (adres elle yazılmış).
   }
 
-  const page = pages.find((p) => p.path === pathname) ?? pages[0];
+  const page = pages.find((p) => pathname === p.path || (p.hasSubRoutes && pathname.startsWith(`${p.path}/`))) ?? pages[0];
   const isTabbed = pages.length > 1;
   const Icon = group.icon;
 

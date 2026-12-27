@@ -29,6 +29,7 @@ import { PosOrderPanel } from "./PosOrderPanel";
 import { PosPaymentPanel } from "./PosPaymentPanel";
 import { PosTransferDialog, type TransferMode } from "./PosTransferDialog";
 import { screenTotals } from "./posTotals";
+import { usePosWorkspace } from "./posWorkspace";
 import { usePosDraft } from "./usePosDraft";
 
 export type PosTicketMode = { kind: "new"; tableId: string | null } | { kind: "existing"; ticketId: string };
@@ -38,6 +39,8 @@ type Dialog =
   | { kind: "discount" | "info" }
   | { kind: "transfer"; mode: TransferMode }
   | { kind: "note"; key: string };
+
+const REFRESH_MS = 5_000;
 
 interface LocationState {
   openPayment?: boolean;
@@ -51,11 +54,14 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { basePath, canManage } = usePosWorkspace();
   const menu = useAsyncData(posApi.getMenu);
   const draft = usePosDraft();
-  // Mevcut adisyon sunucudan okunur; yeni masada kaydedilene kadar yoktur (null). Güncellemeler setData ile yazılır.
+  // Mevcut adisyon sunucudan okunur; yeni masada ilk kayda kadar yoktur (null). Güncellemeler setData ile yazılır.
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  const ticketId = mode.kind === "existing" ? mode.ticketId : openedId;
   const loaded = useAsyncData(
-    () => (mode.kind === "existing" ? posApi.getTicket(mode.ticketId) : Promise.resolve(null)),
+    () => (ticketId ? posApi.getTicket(ticketId) : Promise.resolve(null)),
     mode.kind === "existing" ? mode.ticketId : "new",
   );
   const ticket = loaded.data;
@@ -73,15 +79,21 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
     mode.kind === "new" ? (mode.tableId ?? "quick") : "",
   );
 
-  // Başka bir cihazda değişmiş olabilir: pencereye dönülünce mevcut adisyon tazelenir.
+  // Kasa ve çalışanlar aynı adisyonda çalışabilir: sipariş ekranı açıkken ve pencereye dönülünce tazelenir (işlem sırasında değil).
   const reloadTicket = loaded.reload;
-  const isExisting = mode.kind === "existing";
+  const canRefresh = ticketId !== null && view === "order" && !busy && !dialog && !selected && !closed;
   useEffect(() => {
-    if (!isExisting) return undefined;
-    const onFocus = () => void reloadTicket();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [isExisting, reloadTicket]);
+    if (!canRefresh) return undefined;
+    const refresh = () => {
+      if (document.visibilityState === "visible") void reloadTicket();
+    };
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [canRefresh, reloadTicket]);
 
   const totals = useMemo(() => screenTotals(ticket, draft.total), [ticket, draft.total]);
 
@@ -116,6 +128,7 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
         ? await posApi.addLines(ticket.id, draft.requestLines)
         : await posApi.openTicket(mode.kind === "new" ? mode.tableId : null, null, draft.requestLines);
       draft.clear();
+      setOpenedId(updated.id);
       setTicket(updated);
       return updated;
     } catch (saveError) {
@@ -128,7 +141,7 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
 
   async function saveAndExit() {
     if ((await save()) !== null || draft.lines.length === 0) {
-      navigate("/kasa");
+      navigate(basePath);
     }
   }
 
@@ -189,7 +202,7 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
     return (
       <div className="pos-center-card">
         <ErrorMessage message={loaded.error ?? error ?? "Adisyon bulunamadı."} />
-        <button type="button" className="ui-button" onClick={() => navigate("/kasa")}>
+        <button type="button" className="ui-button" onClick={() => navigate(basePath)}>
           Masalara dön
         </button>
       </div>
@@ -197,7 +210,7 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
   }
 
   if (closed) {
-    return <ClosedScreen ticket={closed.ticket} change={closed.change} onDone={() => navigate("/kasa")} />;
+    return <ClosedScreen ticket={closed.ticket} change={closed.change} onDone={() => navigate(basePath)} />;
   }
 
   if (ticket && ticket.status !== PosTicketStatus.Open) {
@@ -208,7 +221,7 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
         <button
           type="button"
           className="ui-button"
-          onClick={() => navigate(ticket.mergedIntoTicketId ? `/kasa/adisyon/${ticket.mergedIntoTicketId}` : "/kasa")}
+          onClick={() => navigate(ticket.mergedIntoTicketId ? `${basePath}/adisyon/${ticket.mergedIntoTicketId}` : basePath)}
         >
           {ticket.mergedIntoTicketId ? "Birleştirildiği adisyona git" : "Masalara dön"}
         </button>
@@ -225,19 +238,23 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
   return (
     <div className={`pos-ticket show-${mobileTab}`}>
       <div className="pos-ticket-toolbar">
-        <button type="button" className="ui-button ghost" onClick={() => void (hasDraft ? saveAndExit() : navigate("/kasa"))} disabled={busy}>
+        <button type="button" className="ui-button ghost" onClick={() => void (hasDraft ? saveAndExit() : navigate(basePath))} disabled={busy}>
           <ArrowLeft size={18} aria-hidden="true" /> {hasDraft ? "Kaydet ve masalara dön" : "Masalar"}
         </button>
         <div className="pos-ticket-tools" role="toolbar" aria-label="Adisyon işlemleri">
+          {canManage && (
+            <>
           <ToolButton icon={<ArrowRightLeft size={17} />} label="Taşı" disabled={toolsDisabled}
             onClick={() => void withSaved(() => setDialog({ kind: "transfer", mode: "move" }))} />
           <ToolButton icon={<Split size={17} />} label="Böl" disabled={toolsDisabled}
             onClick={() => void withSaved(() => setDialog({ kind: "transfer", mode: "split" }))} />
           <ToolButton icon={<Percent size={17} />} label="İndirim" disabled={toolsDisabled}
             onClick={() => void withSaved(() => setDialog({ kind: "discount" }))} />
+            </>
+          )}
           <ToolButton icon={<UsersRound size={17} />} label="Kişi / not" disabled={toolsDisabled}
             onClick={() => void withSaved(() => setDialog({ kind: "info" }))} />
-          <ToolButton icon={<Printer size={17} />} label="Hesap fişi" disabled={toolsDisabled} onClick={() => void printBill()} />
+          {canManage && <ToolButton icon={<Printer size={17} />} label="Hesap fişi" disabled={toolsDisabled} onClick={() => void printBill()} />}
         </div>
       </div>
 
@@ -266,6 +283,7 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
         selectedLineId={selected?.id ?? null}
         onSelectLine={setSelected}
         onEditDraftNote={(key) => setDialog({ kind: "note", key })}
+        readOnly={!canManage}
         lineActions={
           selected && ticket ? (
             selectedIsActive ? (
@@ -285,7 +303,15 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
           ) : null
         }
         footer={
-          view === "pay" ? (
+          !canManage ? (
+            hasDraft ? (
+              <button type="button" className="ui-button pos-pay-button" onClick={() => void save()} disabled={busy}>
+                <Save size={20} aria-hidden="true" /> {busy ? "Ekleniyor…" : `Adisyona ekle · ${draft.count} ürün`}
+              </button>
+            ) : (
+              <p className="ui-muted pos-order-hint">Ödeme, iptal, ikram ve indirim kasadan yapılır.</p>
+            )
+          ) : view === "pay" ? (
             <p className="ui-muted pos-order-hint">Ödeme alınırken kalem eklemek için “Siparişe dön”.</p>
           ) : canClose ? (
             <button type="button" className="ui-button pos-pay-button" onClick={() => void closeZeroTicket()} disabled={busy}>
@@ -324,7 +350,7 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
         )}
       </div>
 
-      {ticket && <PosBillPrint ticket={ticket} totals={totals} businessName={user?.businessName ?? ""} />}
+      {ticket && canManage && <PosBillPrint ticket={ticket} totals={totals} businessName={user?.businessName ?? ""} />}
 
       {dialog?.kind === "void" || dialog?.kind === "gift" ? (
         <LineStatusDialog kind={dialog.kind} ticketId={ticket!.id} line={dialog.line} onClose={() => setDialog(null)} onDone={acceptTicket} />
@@ -347,7 +373,7 @@ export function PosTicketScreen({ mode }: { mode: PosTicketMode }) {
           onDone={(result, navigateTo) => {
             setDialog(null);
             if (navigateTo === "target" && result.id !== ticket.id) {
-              navigate(`/kasa/adisyon/${result.id}`);
+              navigate(`${basePath}/adisyon/${result.id}`);
             } else {
               acceptTicket(result);
             }

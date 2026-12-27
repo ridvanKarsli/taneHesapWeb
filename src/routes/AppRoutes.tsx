@@ -34,6 +34,7 @@ const StockMovementsPage = lazyPage(() => import("../pages/modules/StockMovement
 const SuppliersPage = lazyPage(() => import("../pages/modules/SuppliersPage"), "SuppliersPage");
 const TreasuryPage = lazyPage(() => import("../pages/modules/TreasuryPage"), "TreasuryPage");
 const PosSettingsPage = lazyPage(() => import("../pages/modules/PosSettingsPage"), "PosSettingsPage");
+const PosTablesPage = lazyPage(() => import("../pages/modules/PosTablesPage"), "PosTablesPage");
 const PosTicketsPage = lazyPage(() => import("../pages/modules/PosTicketsPage"), "PosTicketsPage");
 // Tam ekran kasa: kendi kabuğu var (AppLayout dışında), yalnızca kasaya girilince yüklenir.
 const PosApp = lazyPage(() => import("../pages/pos/PosApp"), "PosApp");
@@ -58,6 +59,7 @@ const PAGE_COMPONENTS: Record<string, ComponentType> = {
   "/raporlar/donem": PeriodReportPage,
   "/raporlar/aylik": MonthlyReportPage,
   "/calisanlar": EmployeesPage,
+  "/kasa-yonetimi/masalar": PosTablesPage,
   "/kasa-yonetimi/ayarlar": PosSettingsPage,
   "/kasa-yonetimi/adisyonlar": PosTicketsPage,
 };
@@ -94,8 +96,8 @@ function groupRoutes(group: NavGroup, user: AuthenticatedUser | null) {
       {group.pages
         .filter((page) => page !== rootPage)
         .map((page) => (
-          <Route key={page.path} path={page.path.slice(group.path.length + 1)} element={<RequireAuth allow={(u) => canSeePage(page, u)} />}>
-            <Route index element={pageElement(page.path)} />
+          <Route key={page.path} element={<RequireAuth allow={(u) => canSeePage(page, u)} />}>
+            <Route path={page.path.slice(group.path.length + 1) + (page.hasSubRoutes ? "/*" : "")} element={pageElement(page.path)} />
           </Route>
         ))}
     </Route>

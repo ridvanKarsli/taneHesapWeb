@@ -1,6 +1,6 @@
 import { CalendarCheck2, LayoutDashboard, LockKeyhole, LogOut, Moon, Sun, Wheat } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { extractErrorMessage } from "../../api/apiError";
 import { posApi } from "../../api/posApi";
 import { useAuth } from "../../auth/useAuth";
@@ -11,8 +11,7 @@ import { useTheme } from "../../theme/useTheme";
 import { UserRole } from "../../types/auth";
 import type { PosWorkPeriodDto } from "../../types/pos";
 import { PosEndOfDayDialog } from "./PosEndOfDayDialog";
-import { PosFloorScreen } from "./PosFloorScreen";
-import { PosTicketScreen } from "./PosTicketScreen";
+import { PosRoutes } from "./PosRoutes";
 import "./pos.css";
 
 /**
@@ -49,27 +48,11 @@ export function PosApp() {
         ) : !period ? (
           <PosStartDay today={status.data.today} onStarted={status.reload} />
         ) : (
-          <Routes>
-            <Route index element={<PosFloorScreen onPeriodLost={status.reload} />} />
-            <Route path="masa/:tableId" element={<NewTicketRoute />} />
-            <Route path="hizli" element={<PosTicketScreen key="quick" mode={{ kind: "new", tableId: null }} />} />
-            <Route path="adisyon/:ticketId" element={<ExistingTicketRoute />} />
-            <Route path="*" element={<Navigate to="/kasa" replace />} />
-          </Routes>
+          <PosRoutes onPeriodLost={status.reload} />
         )}
       </main>
     </div>
   );
-}
-
-function NewTicketRoute() {
-  const { tableId } = useParams();
-  return <PosTicketScreen key={`new-${tableId}`} mode={{ kind: "new", tableId: tableId ?? null }} />;
-}
-
-function ExistingTicketRoute() {
-  const { ticketId } = useParams();
-  return ticketId ? <PosTicketScreen key={ticketId} mode={{ kind: "existing", ticketId }} /> : <Navigate to="/kasa" replace />;
 }
 
 function useClock(): string {

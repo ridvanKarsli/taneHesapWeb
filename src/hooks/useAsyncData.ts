@@ -50,5 +50,12 @@ export function useAsyncData<T>(loader: () => Promise<T>, key = ""): AsyncData<T
     void reload();
   }, [reload, key]);
 
-  return { data, error, isLoading, reload, setData };
+  // Yerelde yazılan veri daha yenidir: o sırada yolda olan yükleme yanıtı onu ezmesin.
+  const writeData = useCallback<Dispatch<SetStateAction<T | null>>>((value) => {
+    latestRequestRef.current += 1;
+    setIsLoading(false);
+    setData(value);
+  }, []);
+
+  return { data, error, isLoading, reload, setData: writeData };
 }

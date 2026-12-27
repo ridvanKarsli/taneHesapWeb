@@ -1567,6 +1567,35 @@
   font-weight: 800;
 }
 
+/* ---------- Panel içindeki Masalar sayfası ---------- */
+.pos-embedded {
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-embedded .pos-floor {
+  padding: 0;
+  overflow: visible;
+}
+
+/* Adisyon panelde de tüm ekranı kaplar (telefonda ürünlere yer kalsın); modallar (z-index 100) üstte kalır. */
+.pos-embedded .pos-ticket,
+.pos-embedded .pos-center-card,
+.pos-embedded > .pos-fullscreen-message {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--color-bg);
+}
+
+.pos-embedded .pos-center-card {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+}
+
 /* ---------- Dar ekran (telefon, dikey tablet) ---------- */
 @media (max-width: 860px) {
   .pos-topbar {
